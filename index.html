@@ -85,6 +85,22 @@ h2{font-size:20px;letter-spacing:-.01em;margin:0}
 .mrow .trk i{display:block;height:100%;border-radius:5px}
 .mrow .n{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .mrow .n small{display:block;color:var(--mute);font-size:12px}
+.steps{margin:10px 0;padding-left:22px;font-size:15px}
+.steps li{margin:6px 0}
+.steps a{color:var(--wt)}
+#chatLog{display:grid;gap:10px;margin:6px 0 12px}
+.msg{max-width:88%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.msg.me{justify-self:end;background:var(--ink);color:var(--bg);border-bottom-right-radius:6px}
+.msg.ai{justify-self:start;background:var(--card);border-bottom-left-radius:6px}
+.msg.ai p{margin:0 0 8px}.msg.ai p:last-child{margin:0}
+.msg.ai ul{margin:4px 0 8px;padding-left:20px}
+.msg.err{background:color-mix(in srgb,var(--food) 14%,var(--card))}
+.msg.typing{color:var(--mute)}
+.composer{position:fixed;left:0;right:0;bottom:calc(61px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;padding:8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line);z-index:6;max-width:620px;margin:0 auto}
+.composer input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:22px;padding:0 16px;background:var(--card);font-size:16px}
+.composer button{width:44px;height:44px;border-radius:22px;border:0;background:var(--move);color:#fff;font-size:20px;font-weight:700}
+.composer button:disabled{opacity:.4}
+body.coach main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 .macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-14px 0 22px}
 .mac{font-size:13px;color:var(--mute)}
 .mac b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -221,6 +237,30 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
     <div class="sec"><h2>Weigh-ins</h2><div id="wList" style="margin-top:8px"></div></div>
   </section>
 
+  <section class="view" id="v-coach" hidden>
+    <h1>Coach</h1>
+    <div id="coachSetup" hidden>
+      <div class="card">
+        <h2>Connect your free AI coach</h2>
+        <p>The coach uses Google Gemini, which has a free tier. You need a free key from Google once:</p>
+        <ol class="steps">
+          <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with a Google account.</li>
+          <li>Accept the terms if asked, then tap <b>Create API key</b>.</li>
+          <li>Copy the key (it starts with “AIza”) and paste it below.</li>
+        </ol>
+        <label class="fld"><span>Gemini API key</span><input type="text" id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></label>
+        <button class="primary" id="keySave">Save and connect</button>
+        <p id="keyMsg" aria-live="polite"></p>
+        <p>The key is saved only on this phone and is never included in backups.</p>
+      </div>
+    </div>
+    <div id="coachChat" hidden>
+      <p class="note" style="margin-top:0">Your coach can see what you’ve logged: meals, carbs, fat, protein, exercise, weight and your goal. It’s general guidance, not medical advice.</p>
+      <div id="chatLog" aria-live="polite"></div>
+      <div class="chips" id="quickAsk"></div>
+    </div>
+  </section>
+
   <section class="view" id="v-settings" hidden>
     <h1>Settings</h1>
     <label class="fld"><span>Daily calorie goal</span><input type="number" id="goalIn" inputmode="numeric" min="500" max="10000"></label>
@@ -234,14 +274,19 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
       <input type="file" id="importFile" accept=".json,application/json" hidden>
       <p id="backupMsg" aria-live="polite"></p>
     </div>
+    <div class="card"><h2>AI coach</h2><p id="coachSet">Not connected.</p>
+      <label class="fld" id="modelWrap" hidden><span>Model</span><select id="modelIn"></select></label>
+      <button class="secondary" id="keyRemove" hidden>Remove key</button></div>
     <div class="card"><h2>About food search</h2><p>Food search uses a built-in list of everyday foods plus Open Food Facts, a free public food database. Calories from the database are what the label says and can be wrong, so check anything odd.</p></div>
     <p class="note" id="lastBackup"></p>
   </section>
 </main>
 
+<form class="composer" id="composer" hidden><input type="text" id="askIn" placeholder="Ask your coach…" enterkeyhint="send" autocomplete="off"><button id="askBtn" aria-label="Send">↑</button></form>
 <nav class="tabs" aria-label="Sections">
   <button data-v="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
   <button data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Progress</button>
+  <button data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-linecap="round" stroke-width="3"/></svg>Coach</button>
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
 </nav>
 
@@ -614,6 +659,7 @@ const wro=new ResizeObserver(()=>view==='progress'&&drawW());wro.observe($('#wFi
 
 /* ---------- Settings & backup ---------- */
 function renderSettings(){
+  renderCoachSettings();
   $('#goalIn').value=db.settings.goal;$('#unitIn').value=db.settings.unit;
   $('#lastBackup').textContent=db.lastBackup?'Last backup saved '+new Date(db.lastBackup).toLocaleDateString():'No backup saved yet.';
 }
@@ -643,8 +689,106 @@ $('#importFile').onchange=async()=>{
   $('#importFile').value='';
 };
 
+/* ---------- AI coach (Google Gemini, key kept on this phone only) ---------- */
+const KKEY='fuellog.gemini',MKEY='fuellog.model',HKEY='fuellog.chat';
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+const GAPI='https://generativelanguage.googleapis.com/v1beta/';
+let chat=[];try{chat=JSON.parse(lsGet(HKEY)||'[]')}catch(e){chat=[]}
+let models=[];
+async function listModels(key){
+  const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':key}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||('Error '+r.status));
+  const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))
+    .filter(n=>/^gemini/.test(n)&&/flash/.test(n)&&!/(image|tts|audio|live|embed|vision|thinking|exp|robotics|computer|native)/.test(n));
+  const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?+m[1]:0};
+  const score=n=>(n==='gemini-flash-latest'?1e4:0)+ver(n)*100-(/lite/.test(n)?30:0)-(/preview/.test(n)?10:0)-(/\d{3}$|-\d{2}-\d{2}/.test(n)?5:0);
+  return [...new Set(ok)].sort((a,b)=>score(b)-score(a));
+}
+function coachContext(){
+  const u=db.settings.unit,goal=db.settings.goal,today=dkey(new Date());
+  const r=x=>Math.round(x);
+  const lines=[`Today is ${new Date().toDateString()}. Daily calorie goal: ${goal} kcal. Weight unit: ${u}. Food amounts are usually weighed in ounces.`];
+  const ft=f=>`${f.name}${f.detail?' ('+f.detail+')':''}: ${f.kcal} kcal${f.c!=null||f.f!=null||f.p!=null?`, C ${r(f.c||0)}g F ${r(f.f||0)}g P ${r(f.p||0)}g`:''}`;
+  const t=totals(today);
+  lines.push(`TODAY so far: eaten ${r(t.eaten)} kcal, burned ${r(t.burned)}, net ${r(t.net)}, remaining ${r(goal-t.net)}. Carbs ${r(t.c)}g, fat ${r(t.f)}g, protein ${r(t.p)}g.`);
+  MEALS.forEach(m=>{const it=db.food.filter(f=>f.date===today&&(f.meal||'Snack')===m);lines.push(`  ${m}: ${it.length?it.map(ft).join('; '):'nothing logged'}`)});
+  const ex=db.exercise.filter(e=>e.date===today);lines.push(`  Exercise today: ${ex.length?ex.map(e=>`${e.type} ${e.min||'?'} min${e.kcal?', '+e.kcal+' kcal':''}`).join('; '):'none'}`);
+  lines.push('LAST 7 DAYS (date: eaten/burned kcal, C/F/P g):');
+  for(let i=6;i>=1;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d);const x=totals(k);lines.push(`  ${k}: ${r(x.eaten)}/${r(x.burned)}, ${r(x.c)}/${r(x.f)}/${r(x.p)}${x.eaten?'':' (nothing logged)'}`)}
+  const ws=[...db.weight].sort((a,b)=>a.date<b.date?-1:1).slice(-12);
+  lines.push('RECENT WEIGH-INS: '+(ws.length?ws.map(w=>`${w.date} ${toUnit(w.kg).toFixed(1)}${u}`).join(', '):'none'));
+  const fav=[...new Set(db.food.slice(-60).map(f=>f.name))].slice(-25);if(fav.length)lines.push('Foods they often log: '+fav.join(', '));
+  return lines.join('\n');
+}
+const SYS=`You are a friendly, practical nutrition and fitness coach inside a personal calorie-tracking app. The person is not an expert, so answer in plain, short language for a phone screen (usually under 150 words, short bullet lists are fine). Use their logged data below to make answers specific: remaining calories, carbs, fat, protein, what they already ate. When suggesting meals or recipes, give simple dishes with ingredient amounts in ounces and approximate calories, carbs, fat and protein. Be honest that numbers are estimates. Do not diagnose or give medical advice; for medical conditions, very low calorie plans, or rapid weight loss, suggest talking to a doctor or registered dietitian.`;
+function md(t){
+  const e=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g,'$1<i>$2</i>');
+  const out=[];let list=null;
+  e.split('\n').forEach(l=>{const m=l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);
+    if(m){if(!list){list=[];out.push(list)}list.push(m[1])}
+    else{list=null;if(l.trim())out.push(l.replace(/^#+\s*/,''))}});
+  return out.map(x=>Array.isArray(x)?'<ul>'+x.map(i=>'<li>'+i+'</li>').join('')+'</ul>':'<p>'+x+'</p>').join('');
+}
+function drawChat(extra){
+  const log=$('#chatLog');
+  log.innerHTML=(chat.length?'':'<div class="msg ai"><p>Hi! Ask me anything about your meals, calories, carbs, fat or protein, or ask what to cook with what you have left today.</p></div>')+
+    chat.map(m=>m.role==='user'?`<div class="msg me">${esc(m.text)}</div>`:`<div class="msg ai">${md(m.text)}</div>`).join('')+(extra||'');
+  $('#quickAsk').innerHTML=chat.length?`<button class="chip" data-q="__clear">Start a new chat</button>`:['What should I eat for dinner?','How am I doing this week?','High-protein snack ideas','A recipe that fits my remaining macros'].map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight));
+}
+$('#quickAsk').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;if(b.dataset.q==='__clear'){chat=[];lsSet(HKEY,'');drawChat();return}ask(b.dataset.q)};
+let busy=false;
+async function ask(q){
+  q=(q||'').trim();const key=lsGet(KKEY);if(!q||busy||!key)return;
+  busy=true;$('#askBtn').disabled=true;$('#askIn').value='';
+  chat.push({role:'user',text:q});drawChat('<div class="msg ai typing">Thinking…</div>');
+  const body={systemInstruction:{parts:[{text:SYS+'\n\nTHEIR DATA:\n'+coachContext()}]},
+    contents:chat.slice(-16).map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.text}]})),
+    generationConfig:{temperature:.7,maxOutputTokens:1200}};
+  let cands=[lsGet(MKEY)].filter(Boolean);if(!cands.length){try{models=await listModels(key);cands=models.slice(0,3)}catch(e){}}
+  if(!cands.length)cands=['gemini-flash-latest'];
+  let err='';
+  for(const m of cands){
+    try{
+      const r=await fetch(GAPI+'models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok){err=(j.error&&j.error.message)||('Error '+r.status);if(r.status===400&&/API key/i.test(err))break;continue}
+      const text=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+      if(!text){err='The coach didn’t answer that one. Try asking another way.';continue}
+      if(!lsGet(MKEY))lsSet(MKEY,m);
+      chat.push({role:'model',text});chat=chat.slice(-40);lsSet(HKEY,JSON.stringify(chat));err='';break;
+    }catch(e){err='Couldn’t reach Google. Check your internet connection.'}
+  }
+  if(err){chat.pop();drawChat(`<div class="msg me">${esc(q)}</div><div class="msg ai err"><p>${esc(/quota|rate|exhaust/i.test(err)?'The free limit was reached for now. Wait a minute (or until tomorrow if it says daily) and try again.':err)}</p></div>`);$('#askIn').value=q}
+  else drawChat();
+  busy=false;$('#askBtn').disabled=false;
+}
+$('#composer').onsubmit=e=>{e.preventDefault();ask($('#askIn').value)};
+$('#keySave').onclick=async()=>{
+  const k=$('#keyIn').value.trim();if(!k){$('#keyIn').focus();return}
+  $('#keyMsg').textContent='Checking the key…';$('#keySave').disabled=true;
+  try{models=await listModels(k);if(!models.length)throw new Error('This key works, but no free Gemini Flash model is available to it.');
+    lsSet(KKEY,k);lsSet(MKEY,'');$('#keyIn').value='';$('#keyMsg').textContent='';renderCoach();}
+  catch(e){$('#keyMsg').textContent='That key didn’t work: '+e.message}
+  $('#keySave').disabled=false;
+};
+function renderCoach(){
+  const has=!!lsGet(KKEY);$('#coachSetup').hidden=has;$('#coachChat').hidden=!has;$('#composer').hidden=!has;
+  if(has)drawChat();
+}
+async function renderCoachSettings(){
+  const has=!!lsGet(KKEY);$('#keyRemove').hidden=!has;$('#modelWrap').hidden=!has;
+  $('#coachSet').textContent=has?'Connected to Google Gemini (free tier). The key is stored only on this phone.':'Not connected. Open the Coach tab to set it up.';
+  if(has){try{if(!models.length)models=await listModels(lsGet(KKEY));const cur=lsGet(MKEY)||models[0]||'';
+    $('#modelIn').innerHTML=models.map(m=>`<option value="${esc(m)}"${m===cur?' selected':''}>${esc(m)}</option>`).join('')}catch(e){$('#modelWrap').hidden=true}}
+}
+$('#modelIn').onchange=()=>lsSet(MKEY,$('#modelIn').value);
+$('#keyRemove').onclick=()=>{lsSet(KKEY,'');lsSet(MKEY,'');models=[];renderCoachSettings()};
+
 /* ---------- Nav, toast ---------- */
-function show(v){view=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+function show(v){view=v;document.body.classList.toggle('coach',v==='coach');$('#composer').hidden=true;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   const tab=v==='meal'?'today':v;
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.v===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   render();window.scrollTo(0,0)}
@@ -656,7 +800,7 @@ function toast(msg,undo){
   if(undo)$('#undoBtn').onclick=()=>{undo();$('#toastHost').innerHTML=''};
   toastT=setTimeout(()=>$('#toastHost').innerHTML='',undo?5000:2200);
 }
-function render(){if(view==='meal')renderMeal();else if(view==='today')renderToday();else if(view==='progress')renderProgress();else renderSettings()}
+function render(){if(view==='meal')renderMeal();else if(view==='today')renderToday();else if(view==='progress')renderProgress();else if(view==='coach')renderCoach();else renderSettings()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=dkey(new Date());if(day>t)day=t;render()}});
 render();
 
