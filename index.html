@@ -62,6 +62,29 @@ h2{font-size:20px;letter-spacing:-.01em;margin:0}
 .exico svg{width:30px;height:30px}
 .sheethead .exhead{display:flex;align-items:center;gap:10px}
 .sheethead .exhead svg{width:36px;height:36px}
+.wrow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--card);border-radius:16px;padding:14px;text-align:left}
+.wrow .t{flex:1}
+.wrow b{font-size:22px;color:var(--wt);font-variant-numeric:tabular-nums}
+.wrow small{display:block;color:var(--mute);font-size:13px}
+.wrow .add{display:inline-flex;align-items:center;white-space:nowrap}
+.wkstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.wkstats b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wkstats span{font-size:13px;color:var(--mute)}
+.bars{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:180px;align-items:end;padding-top:18px}
+.bar{display:grid;grid-template-rows:auto 1fr auto;height:100%;text-align:center;font-size:12px;color:var(--mute)}
+.bar .v{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .col{display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.bar .col i{display:block;width:42%;border-radius:4px 4px 0 0;background:var(--food);min-height:2px}
+.bar .col i.m{background:var(--move);width:22%}
+.bar.today .d{color:var(--ink);font-weight:700}
+.goal{position:absolute;left:0;right:0;border-top:2px dashed var(--mute);opacity:.6;pointer-events:none}
+.key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--food)}
+.key.m{background:var(--move)}.key.g{background:none;border-top:2px dashed var(--mute);height:0;border-radius:0}
+.mrow{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px;font-size:15px}
+.mrow .trk{height:10px;border-radius:5px;background:var(--track);overflow:hidden}
+.mrow .trk i{display:block;height:100%;border-radius:5px}
+.mrow .n{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.mrow .n small{display:block;color:var(--mute);font-size:12px}
 .macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-14px 0 22px}
 .mac{font-size:13px;color:var(--mute)}
 .mac b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -150,6 +173,10 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
       <div class="exgrid" id="exGrid"></div>
       <div id="exList"></div>
     </div>
+    <div class="sec">
+      <div class="sechead"><h2>Weight</h2></div>
+      <button class="wrow" id="todayW"><div class="t"><b id="tdW">–</b><small id="tdWsub">Tap to log your weight</small></div><span class="add w">+ Log weight</span></button>
+    </div>
   </section>
 
   <section class="view" id="v-meal" hidden>
@@ -169,8 +196,20 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
     <div class="sec"><div id="mealList"></div></div>
   </section>
 
-  <section class="view" id="v-weight" hidden>
-    <h1>Weight</h1>
+  <section class="view" id="v-progress" hidden>
+    <h1>Progress</h1>
+    <p class="note" id="wkRange" style="margin-top:0"></p>
+    <div class="card">
+      <div class="sechead" style="margin:0"><h2>Calories this week</h2></div>
+      <div class="wkstats" id="wkStats"></div>
+      <div class="bars" id="wkBars"></div>
+      <p class="note" style="margin-bottom:0"><span class="key f"></span>eaten <span class="key m" style="margin-left:10px"></span>burned <span class="key g" style="margin-left:10px"></span>goal</p>
+    </div>
+    <div class="card">
+      <h2>Macros this week</h2>
+      <div id="wkMac"></div>
+    </div>
+    <h2 style="margin-top:22px">Weight</h2>
     <div class="wnow"><span class="big" id="wNow">–</span><span id="wUnit"></span><span class="chg" id="wChg"></span></div>
     <div class="chips" id="wRange">
       <button class="chip" data-r="30">1 month</button>
@@ -179,8 +218,7 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
       <button class="chip" data-r="0">All</button>
     </div>
     <div class="fig" id="wFig"><svg id="wSvg"></svg></div>
-    <button class="add w" id="addWBtn" style="width:100%;min-height:48px">+ Log weight</button>
-    <div class="sec"><h2>History</h2><div id="wList" style="margin-top:8px"></div></div>
+    <div class="sec"><h2>Weigh-ins</h2><div id="wList" style="margin-top:8px"></div></div>
   </section>
 
   <section class="view" id="v-settings" hidden>
@@ -203,7 +241,7 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
 
 <nav class="tabs" aria-label="Sections">
   <button data-v="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
-  <button data-v="weight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Weight</button>
+  <button data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Progress</button>
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
 </nav>
 
@@ -310,6 +348,10 @@ function renderToday(){
     return `<button class="mealrow" data-meal-open="${m}"><div class="t"><b>${m==='Snack'?'Snacks':m}</b><small>${sub}</small></div><span class="k">${items.length?fmt(sum('kcal'))+' cal':''}</span><span class="chev">›</span></button>`;
   }).join('');
   const ex=db.exercise.filter(e=>e.date===day);
+  {const ws=[...db.weight].sort((a,b)=>a.date<b.date?-1:1);const on=ws.find(w=>w.date===day);const prior=ws.filter(w=>w.date<=day).pop();
+   const u=db.settings.unit;
+   if(on){$('#tdW').textContent=toUnit(on.kg).toFixed(1)+' '+u;const prev=ws.filter(w=>w.date<day).pop();$('#tdWsub').textContent=prev?((d=>`${d>0?'+':d<0?'−':''}${Math.abs(d).toFixed(1)} ${u} since ${parseKey(prev.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`)(toUnit(on.kg)-toUnit(prev.kg))):'Logged for this day';}
+   else{$('#tdW').textContent=prior?toUnit(prior.kg).toFixed(1)+' '+u:'–';$('#tdWsub').textContent=prior?'Last weigh-in '+parseKey(prior.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'. Tap to log':'Tap to log your weight';}}
   $('#exList').innerHTML=ex.length?`<ul class="list">${ex.map(e=>`<li><span class="exico">${exIcon(EXICON[e.type]?e.type:(e.icon||'Other'))}</span><div class="t"><div>${esc(e.type)}</div><small>${e.min?esc(e.min)+' min':''}${e.note?' · '+esc(e.note):''}</small></div><span class="k" style="color:var(--move)">${e.kcal?'−'+fmt(e.kcal):'–'}</span><button class="x" data-del="exercise:${esc(e.id)}" aria-label="Delete ${esc(e.type)}">×</button></li>`).join('')}</ul>`:'';
 }
 $('#prevDay').onclick=()=>{const d=parseKey(day);d.setDate(d.getDate()-1);day=dkey(d);renderToday()};
@@ -494,7 +536,7 @@ function weightSheet(){
   openSheet(head('Log weight')+`
     <div class="row">
       <label class="fld"><span>Weight (${u})</span><input type="number" id="wIn" inputmode="decimal" step="0.1" placeholder="${lastW?toUnit(lastW.kg).toFixed(1):''}"></label>
-      <label class="fld"><span>Date</span><input type="date" id="wDate" value="${dkey(new Date())}" max="${dkey(new Date())}"></label>
+      <label class="fld"><span>Date</span><input type="date" id="wDate" value="${day}" max="${dkey(new Date())}"></label>
     </div>
     <p class="note">One entry per day. Logging the same day again replaces it.</p>
     <button class="primary w" id="wSave">Save weight</button>`,()=>{
@@ -509,12 +551,28 @@ function weightSheet(){
 }
 $('#exGrid').innerHTML=EXTYPES.map(t=>`<button class="exbtn" data-ex="${t}">${exIcon(t)}<span>${t}</span></button>`).join('');
 $('#exGrid').onclick=e=>{const b=e.target.closest('[data-ex]');if(b)exSheet(b.dataset.ex)};
-$('#addWBtn').onclick=weightSheet;
+$('#todayW').onclick=weightSheet;
 
 /* ---------- Weight ---------- */
 const toUnit=kg=>db.settings.unit==='lb'?kg*LB:kg;
 let range=90;
 wireChips('#wRange','data-r',r=>{range=+r;drawW()});
+function renderProgress(){
+  const goal=db.settings.goal||2000;const today=new Date();const days=[];
+  for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push(dkey(d))}
+  $('#wkRange').textContent='Last 7 days: '+parseKey(days[0]).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' to '+parseKey(days[6]).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const T=days.map(totals);const logged=T.filter(t=>t.eaten>0);
+  const avg=logged.length?logged.reduce((a,t)=>a+t.eaten,0)/logged.length:0;
+  const burned=T.reduce((a,t)=>a+t.burned,0);const onGoal=logged.filter(t=>t.net<=goal).length;
+  $('#wkStats').innerHTML=`<div><b>${fmt(avg)}</b><span>avg eaten / day</span></div><div><b style="color:var(--move)">${fmt(burned)}</b><span>burned this week</span></div><div><b>${onGoal} of ${logged.length}</b><span>days at or under goal</span></div>`;
+  const max=Math.max(goal*1.15,...T.map(t=>t.eaten),1);
+  const bh=180-18-34; /* bar area height: total minus top pad and label rows */
+  $('#wkBars').innerHTML=T.map((t,i)=>`<div class="bar${i===6?' today':''}"><span class="v">${t.eaten?fmt(t.eaten):''}</span><div class="col"><i style="height:${t.eaten/max*100}%"></i>${t.burned?`<i class="m" style="height:${t.burned/max*100}%"></i>`:''}</div><span class="d">${parseKey(days[i]).toLocaleDateString(undefined,{weekday:'narrow'})}</span></div>`).join('')+`<div class="goal" id="goalLine"></div>`;
+  requestAnimationFrame(()=>{const c=$('#wkBars .col');if(!c)return;const box=$('#wkBars').getBoundingClientRect(),cb=c.getBoundingClientRect();$('#goalLine').style.top=(cb.bottom-box.top-goal/max*cb.height)+'px'});
+  const C=T.reduce((a,t)=>a+t.c,0),F=T.reduce((a,t)=>a+t.f,0),P=T.reduce((a,t)=>a+t.p,0);const kc=C*4+F*9+P*4;const n=logged.length||1;
+  $('#wkMac').innerHTML=kc?[['Carbs',C,C*4,'#d99a00'],['Fat',F,F*9,'#a35bd6'],['Protein',P,P*4,'#1f8fd1']].map(([nm,g,k,col])=>`<div class="mrow"><span>${nm}</span><div class="trk"><i style="width:${k/kc*100}%;background:${col}"></i></div><span class="n">${fmt(g/n)} g/day<small>${Math.round(k/kc*100)}% of calories · ${fmt(g)} g total</small></span></div>`).join(''):'<p class="note">Add foods with carbs, fat and protein to see your week here.</p>';
+  renderWeight();
+}
 function renderWeight(){
   const ws=[...db.weight].sort((a,b)=>a.date<b.date?-1:1);
   const u=db.settings.unit;
@@ -552,7 +610,7 @@ function drawW(){
   s.innerHTML=g+`<path d="${area}" fill="var(--wt)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--wt)" stroke-width="2.5" stroke-linejoin="round"/>${dots}<circle cx="${lp[0]}" cy="${lp[1]}" r="5.5" fill="var(--wt)" stroke="var(--bg)" stroke-width="2"/>`;
 }
 function niceStep(r){const p=10**Math.floor(Math.log10(r||1));const n=r/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p}
-const wro=new ResizeObserver(()=>view==='weight'&&drawW());wro.observe($('#wFig'));
+const wro=new ResizeObserver(()=>view==='progress'&&drawW());wro.observe($('#wFig'));
 
 /* ---------- Settings & backup ---------- */
 function renderSettings(){
@@ -598,7 +656,7 @@ function toast(msg,undo){
   if(undo)$('#undoBtn').onclick=()=>{undo();$('#toastHost').innerHTML=''};
   toastT=setTimeout(()=>$('#toastHost').innerHTML='',undo?5000:2200);
 }
-function render(){if(view==='meal')renderMeal();else if(view==='today')renderToday();else if(view==='weight')renderWeight();else renderSettings()}
+function render(){if(view==='meal')renderMeal();else if(view==='today')renderToday();else if(view==='progress')renderProgress();else renderSettings()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=dkey(new Date());if(day>t)day=t;render()}});
 render();
 
