@@ -54,6 +54,14 @@ h2{font-size:20px;letter-spacing:-.01em;margin:0}
 .mealtot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mealtot .stat{padding:10px 8px}
 .mealtot .stat b{font-size:18px}
+.exgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.exbtn{border:0;background:var(--card);border-radius:16px;padding:10px 4px 8px;display:grid;justify-items:center;gap:4px;font-size:13px;font-weight:600;min-height:84px}
+.exbtn:active{background:color-mix(in srgb,var(--move) 22%,var(--card))}
+.exbtn svg,.exico svg{width:40px;height:40px;color:var(--ink)}
+.exico{width:40px;display:grid;place-items:center}
+.exico svg{width:30px;height:30px}
+.sheethead .exhead{display:flex;align-items:center;gap:10px}
+.sheethead .exhead svg{width:36px;height:36px}
 .macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-14px 0 22px}
 .mac{font-size:13px;color:var(--mute)}
 .mac b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -138,7 +146,8 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
       <div id="foodList"></div>
     </div>
     <div class="sec">
-      <div class="sechead"><h2>Exercise</h2><button class="add m" id="addExBtn">+ Add exercise</button></div>
+      <div class="sechead"><h2>Exercise</h2></div>
+      <div class="exgrid" id="exGrid"></div>
       <div id="exList"></div>
     </div>
   </section>
@@ -253,6 +262,17 @@ const macTxt=f=>(f.c!=null||f.f!=null||f.p!=null)?`C ${fmt(f.c||0)} · F ${fmt(f
 const perOz=c=>c[1]*(c[4]?FLOZ:OZ)/100;
 const MEALS=['Breakfast','Lunch','Dinner','Snack'];
 const EXTYPES=['Walking','Running','Cycling','Weights','Swimming','Sports','Yoga','Other'];
+/* Pictograms: bold round strokes and a solid head, drawn on a 48 x 48 grid */
+const EXICON={
+Walking:'<circle cx="27" cy="7" r="4.5" fill="currentColor" stroke="none"/><path d="M26 15 23 28M23 28l-5 9-2 7M23 28l5 8 2 8M25 17l-6 6M25 17l5 7"/>',
+Running:'<circle cx="32" cy="7" r="4.5" fill="currentColor" stroke="none"/><path d="M29 15 23 27M28 17l-8 1-4 6M28 17l5 6 6-2M23 27l7 6-2 10M23 27l-7 5-7-2"/>',
+Cycling:'<circle cx="33" cy="7" r="4.5" fill="currentColor" stroke="none"/><circle cx="11" cy="36" r="8" stroke-width="3.5"/><circle cx="37" cy="36" r="8" stroke-width="3.5"/><path d="M30 15 19 24l7 6-2 9M30 15l5 7h5"/>',
+Weights:'<circle cx="24" cy="18" r="4.5" fill="currentColor" stroke="none"/><path d="M4 9h40M8 4v10M40 4v10M14 9l5 15h10l5-15M24 24v9M24 33l-6 11M24 33l6 11"/>',
+Swimming:'<circle cx="37" cy="17" r="4.5" fill="currentColor" stroke="none"/><path d="M31 22 13 26 5 23M29 22l5-9 7-2"/><path d="M4 35q5-4 10 0t10 0 10 0 10 0M4 43q5-4 10 0t10 0 10 0 10 0" stroke-width="3.5"/>',
+Sports:'<circle cx="24" cy="24" r="17"/><path d="M24 7v34M7 24h34M12 12q8 12 0 24M36 12q-8 12 0 24" stroke-width="3.5"/>',
+Yoga:'<circle cx="24" cy="7" r="4.5" fill="currentColor" stroke="none"/><path d="M24 15v15M24 18l-9 8-3 6M24 18l9 8 3 6M9 38l15-6 15 6M12 43h24"/>',
+Other:'<circle cx="24" cy="28" r="15"/><path d="M24 28v-8M24 13V8M19 6h10M36 15l3-3"/>'};
+const exIcon=t=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EXICON[t]||EXICON.Other}</svg>`;
 function guessMeal(){const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snack'}
 
 /* ---------- Today ---------- */
@@ -290,7 +310,7 @@ function renderToday(){
     return `<button class="mealrow" data-meal-open="${m}"><div class="t"><b>${m==='Snack'?'Snacks':m}</b><small>${sub}</small></div><span class="k">${items.length?fmt(sum('kcal'))+' cal':''}</span><span class="chev">›</span></button>`;
   }).join('');
   const ex=db.exercise.filter(e=>e.date===day);
-  $('#exList').innerHTML=ex.length?`<ul class="list">${ex.map(e=>`<li><div class="t"><div>${esc(e.type)}</div><small>${e.min?esc(e.min)+' min':''}${e.note?' · '+esc(e.note):''}</small></div><span class="k" style="color:var(--move)">${e.kcal?'−'+fmt(e.kcal):'–'}</span><button class="x" data-del="exercise:${esc(e.id)}" aria-label="Delete ${esc(e.type)}">×</button></li>`).join('')}</ul>`:'<div class="empty">No exercise logged.</div>';
+  $('#exList').innerHTML=ex.length?`<ul class="list">${ex.map(e=>`<li><span class="exico">${exIcon(EXICON[e.type]?e.type:(e.icon||'Other'))}</span><div class="t"><div>${esc(e.type)}</div><small>${e.min?esc(e.min)+' min':''}${e.note?' · '+esc(e.note):''}</small></div><span class="k" style="color:var(--move)">${e.kcal?'−'+fmt(e.kcal):'–'}</span><button class="x" data-del="exercise:${esc(e.id)}" aria-label="Delete ${esc(e.type)}">×</button></li>`).join('')}</ul>`:'';
 }
 $('#prevDay').onclick=()=>{const d=parseKey(day);d.setDate(d.getDate()-1);day=dkey(d);renderToday()};
 $('#nextDay').onclick=()=>{const d=parseKey(day);d.setDate(d.getDate()+1);const t=dkey(new Date());day=dkey(d)>t?t:dkey(d);renderToday()};
@@ -449,23 +469,21 @@ async function searchOFF(q){
   }finally{clearTimeout(tm)}
 }
 
-function exSheet(){
-  let type='Walking';
-  openSheet(head('Add exercise')+`
-    <div class="chips" id="exChips">${EXTYPES.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${t===type}">${t}</button>`).join('')}</div>
-    <label class="fld" id="otherWrap" hidden><span>What kind?</span><input type="text" id="exOther" placeholder="e.g. Hiking"></label>
+function exSheet(type='Walking'){
+  openSheet(`<div class="sheethead"><div class="exhead">${exIcon(type)}<h2>${esc(type)}</h2></div><button class="iconbtn" data-close aria-label="Close">×</button></div>
+    <label class="fld" id="otherWrap" ${type==='Other'?'':'hidden'}><span>What kind?</span><input type="text" id="exOther" placeholder="e.g. Hiking"></label>
     <div class="row">
       <label class="fld"><span>Minutes</span><input type="number" id="exMin" inputmode="numeric" placeholder="30"></label>
       <label class="fld"><span>Calories burned (optional)</span><input type="number" id="exKcal" inputmode="numeric" placeholder="from your watch"></label>
     </div>
     <p class="note">Only calories you enter here count toward “burned”. Leave it blank if you don’t know.</p>
-    <button class="primary m" id="exSave">Add exercise</button>`,()=>{
-      wireChips('#exChips','data-t',t=>{type=t;$('#otherWrap').hidden=t!=='Other'});
+    <button class="primary m" id="exSave">Add ${esc(type.toLowerCase())}</button>`,()=>{
+      setTimeout(()=>$(type==='Other'?'#exOther':'#exMin')?.focus(),50);
       $('#exSave').onclick=()=>{
         const name=type==='Other'?($('#exOther').value.trim()||'Exercise'):type;
         const min=+$('#exMin').value||0,kcal=+$('#exKcal').value||0;
         if(!min&&!kcal){$('#exMin').focus();return}
-        db.exercise.push({id:uid(),date:day,type:name,min:Math.round(min),kcal:Math.round(kcal)});save();closeSheet();render();toast('Added '+name);
+        db.exercise.push({id:uid(),date:day,type:name,icon:type,min:Math.round(min),kcal:Math.round(kcal)});save();closeSheet();render();toast('Added '+name);
       };
     });
 }
@@ -489,7 +507,8 @@ function weightSheet(){
       };
     });
 }
-$('#addExBtn').onclick=exSheet;
+$('#exGrid').innerHTML=EXTYPES.map(t=>`<button class="exbtn" data-ex="${t}">${exIcon(t)}<span>${t}</span></button>`).join('');
+$('#exGrid').onclick=e=>{const b=e.target.closest('[data-ex]');if(b)exSheet(b.dataset.ex)};
 $('#addWBtn').onclick=weightSheet;
 
 /* ---------- Weight ---------- */
