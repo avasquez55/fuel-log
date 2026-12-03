@@ -307,7 +307,7 @@ function foodSheet(mode='search'){
       let h='';
       if(loc.length)h+=`<div class="meal">Everyday foods</div><ul class="list results">${loc.map(c=>`<li data-c="${esc(c[0])}"><div class="t"><div>${esc(c[0])}</div><small>${esc(c[1])}</small></div><span class="k">${fmt(c[2])}</span></li>`).join('')}</ul>`;
       if(state==='loading')h+='<div class="spin">Searching the food database…</div>';
-      if(state==='error')h+='<div class="spin">Couldn’t reach the food database. Check your connection, or use “Type calories”.</div>';
+      if(state==='error')h+='<div class="spin">The food database is busy or unreachable. Wait a minute and search again, or use “Type calories”.</div>';
       if(remote&&remote.length)h+=`<div class="meal">Food database (Open Food Facts)</div><ul class="list results">${remote.map((p,i)=>`<li data-r="${i}"><div class="t"><div>${esc(p.name)}</div><small>${esc([p.brand,p.k100!=null?fmt(p.k100)+' cal per 100 g':'',p.kserv!=null?fmt(p.kserv)+' per serving':''].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul>`;
       if(remote&&!remote.length&&state==='done')h+='<div class="spin">No database matches with calories. Try fewer words, or type calories yourself.</div>';
       if(!q)h+=`<p class="note">Type a food and tap Search. Everyday foods show up as you type; the database adds packaged and restaurant items.</p>`;
@@ -363,7 +363,8 @@ async function searchOFF(q){
       const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${q}.json?fields=${fields}`,{signal:ctl.signal});
       const j=await r.json();products=j.product?[j.product]:[];
     }else{
-      const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&sort_by=unique_scans_n&fields=${fields}`,{signal:ctl.signal});
+      const u=`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&sort_by=unique_scans_n&tagtype_0=countries&tag_contains_0=contains&tag_0=united-states&fields=${fields}`;
+      let r;try{r=await fetch(u,{signal:ctl.signal})}catch(e){if(ctl.signal.aborted)throw e;await new Promise(z=>setTimeout(z,3000));r=await fetch(u,{signal:ctl.signal})}
       if(!r.ok)throw new Error('http '+r.status);
       const j=await r.json();products=j.products||[];
     }
