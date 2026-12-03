@@ -189,20 +189,22 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 let day=dkey(new Date());
 let view='today';
 
-/* Built-in common foods: approximate calories per listed serving (USDA FoodData Central averages). */
+/* Built-in everyday foods: [name, calories per 100 g (or 100 ml for drinks), typical serving, serving grams, drink]. Approximate USDA FoodData Central values. */
+const OZ=28.3495,FLOZ=29.5735;
 const COMMON=[
-['Apple','1 medium',95],['Banana','1 medium',105],['Orange','1 medium',62],['Grapes','1 cup',104],['Strawberries','1 cup',49],['Blueberries','1 cup',84],['Avocado','1/2 fruit',120],
-['Egg, large','1 egg',72],['Egg, scrambled','2 eggs',180],['Bacon','2 slices',86],['Oatmeal, cooked','1 cup',166],['Cereal with milk','1 bowl',250],['Bagel, plain','1 bagel',270],['Toast with butter','1 slice',110],['Pancakes','2 medium',350],
-['White bread','1 slice',75],['Whole wheat bread','1 slice',80],['Tortilla, flour','1 medium',140],['Tortilla, corn','1 small',52],
-['White rice, cooked','1 cup',205],['Brown rice, cooked','1 cup',216],['Pasta, cooked','1 cup',220],['Beans, cooked','1 cup',230],['Potato, baked','1 medium',160],['French fries','medium order',365],
-['Chicken breast, cooked','4 oz',187],['Chicken thigh, cooked','4 oz',230],['Ground beef 85%, cooked','4 oz',280],['Steak, sirloin','6 oz',350],['Pork chop','5 oz',290],['Salmon, cooked','4 oz',233],['Tuna, canned in water','1 can',120],['Shrimp, cooked','4 oz',112],['Turkey, deli','2 oz',60],
-['Milk, whole','1 cup',149],['Milk, 2%','1 cup',122],['Milk, skim','1 cup',83],['Greek yogurt, plain nonfat','1 cup',133],['Cheese, cheddar','1 oz',114],['Cottage cheese','1 cup',220],['Butter','1 tbsp',102],
-['Peanut butter','2 tbsp',190],['Almonds','1 oz (23 nuts)',164],['Olive oil','1 tbsp',119],['Mayonnaise','1 tbsp',94],['Ranch dressing','2 tbsp',130],
-['Broccoli','1 cup',31],['Salad, green','2 cups',20],['Carrots','1 cup',52],['Corn','1 cup',132],
-['Pizza, cheese','1 slice',285],['Pizza, pepperoni','1 slice',313],['Hamburger','1 burger',350],['Cheeseburger','1 burger',420],['Burrito, bean & cheese','1 burrito',380],['Taco','1 taco',170],['Sandwich, turkey','1 sandwich',350],['Hot dog with bun','1',290],['Chicken nuggets','6 pieces',280],
-['Coffee, black','1 cup',2],['Coffee with cream & sugar','1 cup',70],['Latte','16 oz',190],['Soda','12 oz can',140],['Orange juice','1 cup',112],['Beer','12 oz',153],['Wine','5 oz',123],['Protein shake','1 scoop + water',120],
-['Chips','1 oz',152],['Chocolate bar','1 bar (1.5 oz)',220],['Cookie','1 medium',150],['Ice cream','1/2 cup',137],['Granola bar','1 bar',190],['Popcorn','3 cups popped',93]
+['Apple',52,'1 medium',182],['Banana',89,'1 medium',118],['Orange',47,'1 medium',131],['Grapes',69,'1 cup',151],['Strawberries',32,'1 cup',152],['Blueberries',57,'1 cup',148],['Avocado',160,'1/2 fruit',75],
+['Egg, large',143,'1 egg',50],['Eggs, scrambled',149,'2 eggs',122],['Bacon, cooked',541,'2 slices',16],['Oatmeal, cooked',71,'1 cup',234],['Bagel, plain',257,'1 bagel',105],['Pancakes',227,'2 medium',154],
+['White bread',266,'1 slice',28],['Whole wheat bread',252,'1 slice',32],['Tortilla, flour',304,'1 medium',46],['Tortilla, corn',218,'1 small',24],
+['White rice, cooked',130,'1 cup',158],['Brown rice, cooked',112,'1 cup',195],['Pasta, cooked',158,'1 cup',140],['Beans, cooked',132,'1 cup',172],['Potato, baked',93,'1 medium',173],['French fries',312,'medium order',117],
+['Chicken breast, cooked',165,'4 oz',113],['Chicken thigh, cooked',209,'4 oz',113],['Ground beef 85%, cooked',250,'4 oz',113],['Ground turkey 93%, cooked',213,'4 oz',113],['Steak, sirloin, cooked',220,'6 oz',170],['Pork chop, cooked',231,'5 oz',142],['Salmon, cooked',206,'4 oz',113],['Tilapia, cooked',128,'4 oz',113],['Tuna, canned in water',116,'3 oz',85],['Shrimp, cooked',99,'4 oz',113],['Turkey, deli',104,'2 oz',57],
+['Milk, whole',61,'1 cup',244,1],['Milk, 2%',50,'1 cup',244,1],['Milk, skim',34,'1 cup',244,1],['Greek yogurt, plain nonfat',59,'1 container',170],['Cheese, cheddar',403,'1 oz',28],['Cottage cheese',98,'1 cup',226],['Butter',717,'1 tbsp',14],
+['Peanut butter',588,'2 tbsp',32],['Almonds',579,'1 oz (23 nuts)',28],['Olive oil',884,'1 tbsp',13.5],['Mayonnaise',680,'1 tbsp',13.8],['Ranch dressing',430,'2 tbsp',30],
+['Broccoli',34,'1 cup',91],['Salad greens',17,'2 cups',72],['Carrots',41,'1 cup',128],['Corn',96,'1 cup',145],
+['Pizza, cheese',266,'1 slice',107],['Pizza, pepperoni',280,'1 slice',112],['Hamburger',250,'1 burger',140],['Cheeseburger',263,'1 burger',160],['Burrito, bean & cheese',189,'1 burrito',200],['Taco',226,'1 taco',75],['Sandwich, turkey',200,'1 sandwich',175],['Hot dog with bun',247,'1 hot dog',117],['Chicken nuggets',296,'6 pieces',96],
+['Coffee, black',1,'1 cup',240,1],['Coffee with cream & sugar',29,'1 cup',240,1],['Latte',40,'16 fl oz',473,1],['Soda',41,'12 fl oz can',355,1],['Orange juice',45,'1 cup',248,1],['Beer',43,'12 fl oz',356,1],['Wine',83,'5 fl oz',148,1],
+['Chips',536,'1 oz',28],['Chocolate bar',535,'1 bar',43],['Cookie',488,'1 medium',30],['Ice cream',207,'1/2 cup',66],['Granola bar',471,'1 bar',40],['Popcorn',387,'3 cups popped',24]
 ];
+const perOz=c=>c[1]*(c[4]?FLOZ:OZ)/100;
 const MEALS=['Breakfast','Lunch','Dinner','Snack'];
 const EXTYPES=['Walking','Running','Cycling','Weights','Swimming','Sports','Yoga','Other'];
 function guessMeal(){const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snack'}
@@ -305,16 +307,16 @@ function foodSheet(mode='search'){
     const renderResults=(q,remote,state)=>{
       const loc=showCommon(q);
       let h='';
-      if(loc.length)h+=`<div class="meal">Everyday foods</div><ul class="list results">${loc.map(c=>`<li data-c="${esc(c[0])}"><div class="t"><div>${esc(c[0])}</div><small>${esc(c[1])}</small></div><span class="k">${fmt(c[2])}</span></li>`).join('')}</ul>`;
+      if(loc.length)h+=`<div class="meal">Everyday foods</div><ul class="list results">${loc.map(c=>`<li data-c="${esc(c[0])}"><div class="t"><div>${esc(c[0])}</div><small>${esc(c[2])} ≈ ${fmt(c[1]*c[3]/100)} cal</small></div><span class="k">${fmt(perOz(c))}<small style="font-weight:400;color:var(--mute)"> /oz</small></span></li>`).join('')}</ul>`;
       if(state==='loading')h+='<div class="spin">Searching the food database…</div>';
       if(state==='error')h+='<div class="spin">The food database is busy or unreachable. Wait a minute and search again, or use “Type calories”.</div>';
-      if(remote&&remote.length)h+=`<div class="meal">Food database (Open Food Facts)</div><ul class="list results">${remote.map((p,i)=>`<li data-r="${i}"><div class="t"><div>${esc(p.name)}</div><small>${esc([p.brand,p.k100!=null?fmt(p.k100)+' cal per 100 g':'',p.kserv!=null?fmt(p.kserv)+' per serving':''].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul>`;
+      if(remote&&remote.length)h+=`<div class="meal">Food database (Open Food Facts)</div><ul class="list results">${remote.map((p,i)=>`<li data-r="${i}"><div class="t"><div>${esc(p.name)}</div><small>${esc([p.brand,p.k100!=null?fmt(p.k100*OZ/100)+' cal per oz':'',p.kserv!=null?fmt(p.kserv)+' per serving':''].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul>`;
       if(remote&&!remote.length&&state==='done')h+='<div class="spin">No database matches with calories. Try fewer words, or type calories yourself.</div>';
       if(!q)h+=`<p class="note">Type a food and tap Search. Everyday foods show up as you type; the database adds packaged and restaurant items.</p>`;
       $('#sOut').innerHTML=h;
       $('#sOut').onclick=e=>{const li=e.target.closest('li');if(!li)return;
-        if(li.dataset.c){const c=COMMON.find(x=>x[0]===li.dataset.c);pickCommon(c)}
-        else pickRemote(remote[+li.dataset.r]);};
+        if(li.dataset.c){const c=COMMON.find(x=>x[0]===li.dataset.c);pick({name:c[0],k100:c[1],perServ:c[1]*c[3]/100,servLabel:c[2],servOz:c[3]/(c[4]?FLOZ:OZ),drink:!!c[4],approx:true})}
+        else{const p=remote[+li.dataset.r];pick({name:p.name,brand:p.brand,k100:p.k100,perServ:p.kserv!=null?p.kserv:(p.servg&&p.k100!=null?p.k100*p.servg/100:null),servLabel:p.serving||'',servOz:p.servg?p.servg/OZ:null})}};
     };
     let last=[];
     $('#sQ').oninput=()=>renderResults($('#sQ').value.trim(),null,'');
@@ -324,32 +326,24 @@ function foodSheet(mode='search'){
     renderResults('',null,'');
     setTimeout(()=>$('#sQ').focus(),50);
 
-    function pickCommon(c){
-      body.innerHTML=`<div class="picked"><b>${esc(c[0])}</b><small>${esc(c[1])} = ${fmt(c[2])} cal (approx.)</small></div>
-        <label class="fld"><span>How many servings? (${esc(c[1])})</span><input type="number" id="qty" inputmode="decimal" value="1" step="0.25" min="0"></label>
-        <div class="calc" id="calc"></div>
-        <button class="primary f" id="fSave">Add to <span class="mealLbl">${esc(meal)}</span></button><button class="secondary" id="back">Back to search</button>`;
-      const upd=()=>{$('#calc').textContent=fmt(c[2]*(+$('#qty').value||0))+' cal'};upd();
-      $('#qty').oninput=upd;$('#back').onclick=()=>foodSheetBody('search');
-      $('#fSave').onclick=()=>{const q=+$('#qty').value||0;if(!q)return;addFood({name:c[0],kcal:Math.round(c[2]*q),detail:(q===1?'':q+' × ')+c[1],meal})};
-    }
-    function pickRemote(p){
-      const hasServ=p.kserv!=null||(p.servg&&p.k100!=null);
-      const perServ=p.kserv!=null?p.kserv:(p.servg&&p.k100!=null?p.k100*p.servg/100:null);
-      let unit=hasServ?'serv':'g';
-      body.innerHTML=`<div class="picked"><b>${esc(p.name)}</b><small>${esc([p.brand,p.serving?'serving: '+p.serving:''].filter(Boolean).join(' · '))}</small></div>
-        ${hasServ&&p.k100!=null?`<div class="chips" id="uChips"><button class="chip" data-u="serv" aria-pressed="true">Servings</button><button class="chip" data-u="g" aria-pressed="false">Grams</button></div>`:''}
+    function pick(it){
+      const canOz=it.k100!=null,canServ=it.perServ!=null;
+      const ozWord=it.drink?'fluid ounces':'ounces';
+      let unit=canOz?'oz':'serv';
+      body.innerHTML=`<div class="picked"><b>${esc(it.name)}</b><small>${esc([it.brand,canOz?fmt(it.k100*(it.drink?FLOZ:OZ)/100)+' cal per '+(it.drink?'fl oz':'oz'):'',it.servLabel?'serving: '+it.servLabel:''].filter(Boolean).join(' · '))}${it.approx?' (approx.)':''}</small></div>
+        ${canOz&&canServ?`<div class="chips" id="uChips"><button class="chip" data-u="oz" aria-pressed="true">Ounces</button><button class="chip" data-u="serv" aria-pressed="false">Servings</button></div>`:''}
         <label class="fld"><span id="qLbl"></span><input type="number" id="qty" inputmode="decimal" step="any" min="0"></label>
         <div class="calc" id="calc"></div>
         <button class="primary f" id="fSave">Add to <span class="mealLbl">${esc(meal)}</span></button><button class="secondary" id="back">Back to search</button>`;
-      const setU=u=>{unit=u;$('#qLbl').textContent=u==='serv'?'How many servings?':'How many grams?';$('#qty').value=u==='serv'?1:(p.servg||100);upd()};
-      const kc=()=>{const q=+$('#qty').value||0;return unit==='serv'?perServ*q:p.k100*q/100};
+      const kc=()=>{const q=+$('#qty').value||0;return unit==='serv'?it.perServ*q:it.k100*q*(it.drink?FLOZ:OZ)/100};
       const upd=()=>{$('#calc').textContent=fmt(kc())+' cal'};
+      const setU=u=>{unit=u;$('#qLbl').textContent=u==='serv'?'How many servings?'+(it.servLabel?' ('+it.servLabel+')':''):'How many '+ozWord+'?';
+        $('#qty').value=u==='serv'?1:'';$('#qty').placeholder=u==='oz'?(it.servOz?String(Math.round(it.servOz*2)/2||1):'4'):'';upd();if(u==='oz')setTimeout(()=>$('#qty').focus(),50)};
       if($('#uChips'))wireChips('#uChips','data-u',setU);
       $('#qty').oninput=upd;setU(unit);
-      $('#back').onclick=()=>{foodSheetBody('search')};
-      $('#fSave').onclick=()=>{const q=+$('#qty').value||0;if(!q)return;
-        addFood({name:p.name,kcal:Math.round(kc()),detail:(unit==='serv'?q+(q===1?' serving':' servings'):q+' g')+(p.brand?' · '+p.brand:''),meal})};
+      $('#back').onclick=()=>foodSheetBody('search');
+      $('#fSave').onclick=()=>{const q=+$('#qty').value||0;if(!q){$('#qty').focus();return}
+        addFood({name:it.name,kcal:Math.round(kc()),detail:(unit==='serv'?q+(q===1?' serving':' servings'):q+(it.drink?' fl oz':' oz'))+(it.brand?' · '+it.brand:''),meal})};
     }
   }
 }
