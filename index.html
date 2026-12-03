@@ -101,6 +101,18 @@ h2{font-size:20px;letter-spacing:-.01em;margin:0}
 .composer button{width:44px;height:44px;border-radius:22px;border:0;background:var(--move);color:#fff;font-size:20px;font-weight:700}
 .composer button:disabled{opacity:.4}
 body.coach main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+.water{background:color-mix(in srgb,var(--wq) 10%,var(--card));border-radius:16px;padding:14px}
+:root{--wq:light-dark(#0e88c9,#4cc3ff)}
+.wtop{display:flex;align-items:baseline;gap:8px}
+.wtop b{font-size:30px;font-weight:800;color:var(--wq);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.wtop span{color:var(--mute)}
+.cups{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:10px 0 12px}
+.cups svg{width:100%;height:auto;display:block}
+.wbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wb{border:0;border-radius:12px;background:var(--bg);min-height:52px;font-weight:700;font-size:14px;color:var(--wq);display:grid;place-content:center;line-height:1.2}
+.wb small{font-weight:400;color:var(--mute);font-size:12px}
+.wb:active{background:color-mix(in srgb,var(--wq) 18%,var(--bg))}
+.wundo{border:0;background:none;color:var(--mute);font-size:14px;margin-top:8px;padding:6px 0}
 .macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-14px 0 22px}
 .mac{font-size:13px;color:var(--mute)}
 .mac b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -190,6 +202,20 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
       <div id="exList"></div>
     </div>
     <div class="sec">
+      <div class="sechead"><h2>Water</h2><span class="note" id="wtrGoalTxt" style="margin:0"></span></div>
+      <div class="water">
+        <div class="wtop"><b id="wtrTot">0</b><span id="wtrOf">of 64 fl oz</span></div>
+        <div class="cups" id="wtrCups"></div>
+        <div class="wbtns">
+          <button class="wb" data-w="8">+ 8 oz<small>glass</small></button>
+          <button class="wb" data-w="16.9">+ 16.9 oz<small>bottle</small></button>
+          <button class="wb" data-w="24">+ 24 oz<small>tumbler</small></button>
+          <button class="wb" data-w="custom">+ Other<small>amount</small></button>
+        </div>
+        <button class="wundo" id="wtrUndo" hidden>Undo last</button>
+      </div>
+    </div>
+    <div class="sec">
       <div class="sechead"><h2>Weight</h2></div>
       <button class="wrow" id="todayW"><div class="t"><b id="tdW">–</b><small id="tdWsub">Tap to log your weight</small></div><span class="add w">+ Log weight</span></button>
     </div>
@@ -264,6 +290,7 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{w
   <section class="view" id="v-settings" hidden>
     <h1>Settings</h1>
     <label class="fld"><span>Daily calorie goal</span><input type="number" id="goalIn" inputmode="numeric" min="500" max="10000"></label>
+    <label class="fld"><span>Daily water goal (fl oz)</span><input type="number" id="wgoalIn" inputmode="numeric" min="8" max="400"></label>
     <label class="fld"><span>Weight unit</span>
       <select id="unitIn"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></label>
     <div class="card">
@@ -299,12 +326,13 @@ const KEY='fuellog.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString();
+const fmt1=n=>(Math.round(n*10)/10).toLocaleString();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const dkey=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const parseKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const LB=2.20462;
 
-let db={v:1,settings:{goal:2000,unit:'lb'},food:[],exercise:[],weight:[],recent:[]};
+let db={v:1,settings:{goal:2000,unit:'lb',water:64},food:[],exercise:[],weight:[],water:[],recent:[]};
 function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);db={...db,...d,settings:{...db.settings,...(d.settings||{})}}}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save. Storage may be full.')}}
 load();
@@ -397,6 +425,11 @@ function renderToday(){
    const u=db.settings.unit;
    if(on){$('#tdW').textContent=toUnit(on.kg).toFixed(1)+' '+u;const prev=ws.filter(w=>w.date<day).pop();$('#tdWsub').textContent=prev?((d=>`${d>0?'+':d<0?'−':''}${Math.abs(d).toFixed(1)} ${u} since ${parseKey(prev.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`)(toUnit(on.kg)-toUnit(prev.kg))):'Logged for this day';}
    else{$('#tdW').textContent=prior?toUnit(prior.kg).toFixed(1)+' '+u:'–';$('#tdWsub').textContent=prior?'Last weigh-in '+parseKey(prior.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'. Tap to log':'Tap to log your weight';}}
+  {const wg=db.settings.water||64;const ws=(db.water||[]).filter(w=>w.date===day);const tot=ws.reduce((a,w)=>a+w.oz,0);
+   $('#wtrTot').textContent=fmt1(tot);$('#wtrOf').textContent=`of ${fmt1(wg)} fl oz`+(tot>=wg?' · goal reached':'');
+   const per=wg/8;$('#wtrCups').innerHTML=Array.from({length:8},(_,i)=>{const f=Math.max(0,Math.min(1,(tot-i*per)/per));const h=f*30;
+     return `<svg viewBox="0 0 24 34" aria-hidden="true"><clipPath id="cc${i}"><path d="M3 2h18l-2.2 29a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/></clipPath><rect x="0" y="${33-h}" width="24" height="${h}" fill="var(--wq)" clip-path="url(#cc${i})"/><path d="M3 2h18l-2.2 29a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z" fill="none" stroke="var(--wq)" stroke-width="1.8" opacity=".55"/></svg>`}).join('');
+   $('#wtrUndo').hidden=!ws.length;$('#wtrUndo').textContent=ws.length?`Undo last (${fmt1(ws[ws.length-1].oz)} oz)`:'';}
   $('#exList').innerHTML=ex.length?`<ul class="list">${ex.map(e=>`<li><span class="exico">${exIcon(EXICON[e.type]?e.type:(e.icon||'Other'))}</span><div class="t"><div>${esc(e.type)}</div><small>${e.min?esc(e.min)+' min':''}${e.note?' · '+esc(e.note):''}</small></div><span class="k" style="color:var(--move)">${e.kcal?'−'+fmt(e.kcal):'–'}</span><button class="x" data-del="exercise:${esc(e.id)}" aria-label="Delete ${esc(e.type)}">×</button></li>`).join('')}</ul>`:'';
 }
 $('#prevDay').onclick=()=>{const d=parseKey(day);d.setDate(d.getDate()-1);day=dkey(d);renderToday()};
@@ -597,6 +630,12 @@ function weightSheet(){
 $('#exGrid').innerHTML=EXTYPES.map(t=>`<button class="exbtn" data-ex="${t}">${exIcon(t)}<span>${t}</span></button>`).join('');
 $('#exGrid').onclick=e=>{const b=e.target.closest('[data-ex]');if(b)exSheet(b.dataset.ex)};
 $('#todayW').onclick=weightSheet;
+function addWater(oz){if(!(oz>0))return;db.water=db.water||[];db.water.push({id:uid(),date:day,oz:Math.round(oz*10)/10});save();render();toast('+'+fmt1(oz)+' fl oz water')}
+document.querySelector('.wbtns').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;
+  if(b.dataset.w!=='custom')return addWater(+b.dataset.w);
+  openSheet(head('Add water')+`<label class="fld"><span>How many fluid ounces?</span><input type="number" id="wcIn" inputmode="decimal" placeholder="e.g. 20"></label><button class="primary" id="wcSave" style="background:var(--wq);color:var(--bg)">Add water</button>`,()=>{
+    setTimeout(()=>$('#wcIn')?.focus(),50);$('#wcSave').onclick=()=>{const v=+$('#wcIn').value;if(!(v>0)){$('#wcIn').focus();return}closeSheet();addWater(v)}})};
+$('#wtrUndo').onclick=()=>{const ws=(db.water||[]).filter(w=>w.date===day);const last=ws[ws.length-1];if(!last)return;db.water=db.water.filter(w=>w!==last);save();render()};
 
 /* ---------- Weight ---------- */
 const toUnit=kg=>db.settings.unit==='lb'?kg*LB:kg;
@@ -660,10 +699,12 @@ const wro=new ResizeObserver(()=>view==='progress'&&drawW());wro.observe($('#wFi
 /* ---------- Settings & backup ---------- */
 function renderSettings(){
   renderCoachSettings();
+  $('#wgoalIn').value=db.settings.water||64;
   $('#goalIn').value=db.settings.goal;$('#unitIn').value=db.settings.unit;
   $('#lastBackup').textContent=db.lastBackup?'Last backup saved '+new Date(db.lastBackup).toLocaleDateString():'No backup saved yet.';
 }
 $('#goalIn').onchange=()=>{const g=Math.round(+$('#goalIn').value);if(g>=500){db.settings.goal=g;save()}else $('#goalIn').value=db.settings.goal};
+$('#wgoalIn').onchange=()=>{const g=+$('#wgoalIn').value;if(g>=8){db.settings.water=Math.round(g);save()}else $('#wgoalIn').value=db.settings.water||64};
 $('#unitIn').onchange=()=>{db.settings.unit=$('#unitIn').value;save()};
 $('#exportBtn').onclick=async()=>{
   const name='fuel-log-backup-'+dkey(new Date())+'.json';
@@ -714,6 +755,7 @@ function coachContext(){
   const t=totals(today);
   lines.push(`TODAY so far: eaten ${r(t.eaten)} kcal, burned ${r(t.burned)}, net ${r(t.net)}, remaining ${r(goal-t.net)}. Carbs ${r(t.c)}g, fat ${r(t.f)}g, protein ${r(t.p)}g.`);
   MEALS.forEach(m=>{const it=db.food.filter(f=>f.date===today&&(f.meal||'Snack')===m);lines.push(`  ${m}: ${it.length?it.map(ft).join('; '):'nothing logged'}`)});
+  {const wt=(db.water||[]).filter(w=>w.date===today).reduce((a,w)=>a+w.oz,0);lines.push(`  Water today: ${Math.round(wt)} of ${db.settings.water||64} fl oz goal`)}
   const ex=db.exercise.filter(e=>e.date===today);lines.push(`  Exercise today: ${ex.length?ex.map(e=>`${e.type} ${e.min||'?'} min${e.kcal?', '+e.kcal+' kcal':''}`).join('; '):'none'}`);
   lines.push('LAST 7 DAYS (date: eaten/burned kcal, C/F/P g):');
   for(let i=6;i>=1;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d);const x=totals(k);lines.push(`  ${k}: ${r(x.eaten)}/${r(x.burned)}, ${r(x.c)}/${r(x.f)}/${r(x.p)}${x.eaten?'':' (nothing logged)'}`)}

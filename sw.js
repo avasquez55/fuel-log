@@ -1,5 +1,5 @@
 // Bump VERSION whenever the app files change so phones pick up the update.
-const VERSION = 'fuellog-v8';
+const VERSION = 'fuellog-v9';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
